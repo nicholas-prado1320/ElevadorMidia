@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -35,10 +37,25 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-private val BarColor = Color(0xFF17212B)
-private val TickerColor = Color(0xFF0F161D)
 private val Gold = Color(0xFFF7C948)
-private val Muted = Color(0xFFB4C0CC)
+private val DarkGold = Color(0xFF6B5720)
+private val SourceColor = Color(0xFF55606B)
+
+/**
+ * Do preto ao amarelo da marca, com a virada no espaço entre o clima e a hora: até ali o texto é
+ * branco e dali em diante é preto, para os dois continuarem legíveis.
+ */
+private fun Modifier.brandGradient() = drawBehind {
+    drawRect(
+        Brush.horizontalGradient(
+            0f to Color.Black,
+            0.65f to DarkGold,
+            1f to Gold,
+            startX = size.width - 200.dp.toPx(),
+            endX = size.width - 47.dp.toPx()
+        )
+    )
+}
 
 private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -53,10 +70,10 @@ fun InfoBar(info: InfoResponse?, now: LocalDateTime, horizontal: Boolean) {
         current?.let { tickerItems(it, withContact = !horizontal) }.orEmpty()
     }
 
-    Column(Modifier.fillMaxWidth().background(BarColor)) {
+    Column(Modifier.fillMaxWidth()) {
         if (ticker.isNotEmpty()) {
             Box(
-                modifier = Modifier.fillMaxWidth().height(40.dp).background(TickerColor),
+                modifier = Modifier.fillMaxWidth().height(40.dp).background(Color.White),
                 contentAlignment = Alignment.CenterStart
             ) { TickerText(ticker) }
         }
@@ -64,9 +81,10 @@ fun InfoBar(info: InfoResponse?, now: LocalDateTime, horizontal: Boolean) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(if (horizontal) 40.dp else 48.dp)
+                .brandGradient()
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Image(
                 painter = painterResource(R.drawable.logo_midiacondo),
@@ -85,7 +103,7 @@ fun InfoBar(info: InfoResponse?, now: LocalDateTime, horizontal: Boolean) {
             }
             Text(
                 text = now.format(ClockFormat),
-                color = Color.White,
+                color = Color.Black,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
@@ -131,7 +149,7 @@ private fun WeatherInfo(weather: Weather, now: LocalDateTime) {
             // Crédito exigido pela licença da fonte.
             Text(
                 text = "Clima: MET Norway",
-                color = Muted,
+                color = Color.White,
                 fontSize = 9.sp,
                 lineHeight = 11.sp,
                 maxLines = 1
@@ -167,10 +185,10 @@ private fun TickerText(items: List<TickerItem>) {
                 text = buildAnnotatedString {
                     append(item.text)
                     if (item.source != null) {
-                        withStyle(SpanStyle(color = Gold, fontSize = 15.sp)) { append("  ${item.source}") }
+                        withStyle(SpanStyle(color = SourceColor, fontSize = 15.sp)) { append("  ${item.source}") }
                     }
                 },
-                color = Color.White,
+                color = Color.Black,
                 fontSize = 20.sp,
                 maxLines = 1,
                 softWrap = false
