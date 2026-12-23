@@ -53,7 +53,7 @@ fun PlayerScreen(
             // A barra diminui a área da propaganda em vez de cobri-la.
             Box(Modifier.weight(1f).clipToBounds()) { SlideContent(slide, syncError, onFinished) }
             CompositionLocalProvider(LocalDensity provides barDensity) {
-                InfoBar(info, now, singleLine = horizontal)
+                InfoBar(info, now, horizontal = horizontal)
             }
         }
     }

@@ -45,6 +45,7 @@ class PlayerScreenTest {
     private val info = InfoResponse(
         serverTime = LocalDateTime.parse("2026-12-22T22:41:11"),
         refreshSeconds = 600,
+        contact = "contato@exemplo.com.br",
         weather = Weather("Uberaba", 25.0, WeatherCondition.CLOUDY),
         news = listOf(News("Título da notícia", "Agência Brasil"))
     )
@@ -130,5 +131,12 @@ class PlayerScreenTest {
         compose.onNodeWithText("01:42").assertIsDisplayed()
         compose.onNodeWithText("25° Uberaba").assertDoesNotExist()
         compose.onNodeWithText("Título da notícia  Agência Brasil").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-mdpi")
+    fun `na tela horizontal o contato fica fixo`() {
+        play(image(1))
+        compose.onNodeWithText("Contato: contato@exemplo.com.br").assertIsDisplayed()
     }
 }

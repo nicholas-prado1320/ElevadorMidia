@@ -43,17 +43,28 @@ private val Muted = Color(0xFFB4C0CC)
 private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Marca, clima, letreiro e hora. Na tela horizontal tudo cabe em uma linha ([singleLine]); na
- * vertical o letreiro ganha uma linha só dele.
+ * O letreiro e, embaixo dele, marca, clima e hora. Na tela [horizontal] sobra espaço para o contato
+ * ficar fixo; na vertical ele passa no letreiro.
  */
 @Composable
-fun InfoBar(info: InfoResponse?, now: LocalDateTime, singleLine: Boolean) {
+fun InfoBar(info: InfoResponse?, now: LocalDateTime, horizontal: Boolean) {
     val current = info?.takeIf { it.isValidAt(now) }
-    val ticker = remember(current) { current?.let(::tickerItems).orEmpty() }
+    val ticker = remember(current, horizontal) {
+        current?.let { tickerItems(it, withContact = !horizontal) }.orEmpty()
+    }
 
     Column(Modifier.fillMaxWidth().background(BarColor)) {
+        if (ticker.isNotEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(40.dp).background(TickerColor),
+                contentAlignment = Alignment.CenterStart
+            ) { TickerText(ticker) }
+        }
         Row(
-            modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (horizontal) 40.dp else 48.dp)
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -62,9 +73,11 @@ fun InfoBar(info: InfoResponse?, now: LocalDateTime, singleLine: Boolean) {
                 contentDescription = "MidiaCondo",
                 modifier = Modifier.height(20.dp)
             )
-            if (singleLine) {
+            if (horizontal) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    current?.contact?.let { ContactInfo(it) }
+                }
                 current?.weather?.let { WeatherInfo(it, now) }
-                Box(Modifier.weight(1f)) { TickerText(ticker) }
             } else {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     current?.weather?.let { WeatherInfo(it, now) }
@@ -78,13 +91,18 @@ fun InfoBar(info: InfoResponse?, now: LocalDateTime, singleLine: Boolean) {
                 maxLines = 1
             )
         }
-        if (!singleLine && ticker.isNotEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(32.dp).background(TickerColor),
-                contentAlignment = Alignment.CenterStart
-            ) { TickerText(ticker) }
-        }
     }
+}
+
+@Composable
+private fun ContactInfo(contact: String) {
+    Text(
+        text = "Contato: $contact",
+        color = Color.White,
+        fontSize = 17.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
 @Composable
@@ -138,7 +156,7 @@ private fun TickerText(items: List<TickerItem>) {
                 iterations = Int.MAX_VALUE,
                 repeatDelayMillis = 0,
                 spacing = MarqueeSpacing(32.dp),
-                velocity = 60.dp
+                velocity = 80.dp
             )
             // Com camada própria, o texto só se move, em vez de ser redesenhado a cada quadro.
             .graphicsLayer(),
@@ -149,11 +167,11 @@ private fun TickerText(items: List<TickerItem>) {
                 text = buildAnnotatedString {
                     append(item.text)
                     if (item.source != null) {
-                        withStyle(SpanStyle(color = Gold, fontSize = 12.sp)) { append("  ${item.source}") }
+                        withStyle(SpanStyle(color = Gold, fontSize = 15.sp)) { append("  ${item.source}") }
                     }
                 },
                 color = Color.White,
-                fontSize = 15.sp,
+                fontSize = 20.sp,
                 maxLines = 1,
                 softWrap = false
             )

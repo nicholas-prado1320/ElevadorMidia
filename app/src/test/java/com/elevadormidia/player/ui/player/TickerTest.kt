@@ -22,12 +22,16 @@ class TickerTest {
     @Test
     fun `cotacoes e contato voltam a cada quatro noticias`() {
         val news = List(5) { TickerItem("Notícia ${it + 1}", "Agência Brasil") }
-        assertEquals(fixed + news.take(4) + fixed + news.drop(4), tickerItems(info(newsCount = 5)))
+        assertEquals(fixed + news.take(4) + fixed + news.drop(4), tickerItems(info(newsCount = 5), withContact = true))
     }
 
     @Test
     fun `mostra so o que o servidor mandou`() {
-        assertEquals(fixed, tickerItems(info(newsCount = 0)))
-        assertEquals(fixed.take(1), tickerItems(info(newsCount = 0, contact = null)))
+        assertEquals(fixed, tickerItems(info(newsCount = 0), withContact = true))
+        assertEquals(fixed.take(1), tickerItems(info(newsCount = 0, contact = null), withContact = true))
     }
+
+    @Test
+    fun `contato fixo na barra nao se repete no letreiro`() =
+        assertEquals(fixed.take(1), tickerItems(info(newsCount = 0), withContact = false))
 }
