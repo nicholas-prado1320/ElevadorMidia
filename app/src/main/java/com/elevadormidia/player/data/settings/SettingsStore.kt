@@ -57,6 +57,17 @@ class SettingsStore(context: Context) {
         _settings.value = AppSettings(credentials, deviceId)
     }
 
+    /** Esquece o usuário. O endereço do servidor e o UUID do aparelho continuam os mesmos. */
+    fun signOut() {
+        prefs.edit {
+            remove(KEY_USERNAME)
+            remove(KEY_PASSWORD)
+            remove(KEY_LINKED_DEVICE)
+        }
+        val credentials = _settings.value.credentials.copy(username = "", password = "")
+        _settings.value = AppSettings(credentials, linkedDeviceId = null)
+    }
+
     fun unlink() {
         prefs.edit { remove(KEY_LINKED_DEVICE) }
         _settings.value = _settings.value.copy(linkedDeviceId = null)

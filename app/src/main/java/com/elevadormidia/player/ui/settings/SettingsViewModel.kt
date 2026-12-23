@@ -2,6 +2,7 @@ package com.elevadormidia.player.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.elevadormidia.player.data.InfoRepository
 import com.elevadormidia.player.data.PlaylistRepository
 import com.elevadormidia.player.data.api.DeviceOption
 import com.elevadormidia.player.data.api.PlayerApi
@@ -26,6 +27,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val api: PlayerApi,
     private val repository: PlaylistRepository,
+    private val infoRepository: InfoRepository,
     private val settingsStore: SettingsStore
 ) : ViewModel() {
 
@@ -47,15 +49,27 @@ class SettingsViewModel(
 
     fun chooseDevice(credentials: Credentials, device: DeviceOption, onLinked: () -> Unit) = run {
         api.linkDevice(credentials, device.id)
-        if (repository.playlist.value?.deviceId != device.id) repository.clear()
+        if (repository.playlist.value?.deviceId != device.id) clearDeviceData()
         settingsStore.link(credentials, device.id)
         reset()
         onLinked()
     }
 
+    /** No painel, o dispositivo continua ligado a este aparelho até o administrador trocá-lo. */
+    fun signOut() = run {
+        settingsStore.signOut()
+        clearDeviceData()
+        reset()
+    }
+
     /** A lista de dispositivos só vale para o usuário que a carregou. */
     fun reset() {
         _state.value = SettingsUiState()
+    }
+
+    private suspend fun clearDeviceData() {
+        repository.clear()
+        infoRepository.clear()
     }
 
     private fun run(action: suspend () -> Unit) {

@@ -25,7 +25,10 @@ class PlayerApi(
 ) {
     private class Session(val credentials: Credentials, val token: String)
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
     private val loginMutex = Mutex()
 
     @Volatile
@@ -46,6 +49,9 @@ class PlayerApi(
 
     suspend fun playlist(credentials: Credentials): PlaylistResponse =
         decode(sendAuthorized(credentials, request(credentials.baseUrl, "api/player/playlist")))
+
+    suspend fun info(credentials: Credentials): InfoResponse =
+        decode(sendAuthorized(credentials, request(credentials.baseUrl, "api/player/info")))
 
     suspend fun sendPlays(credentials: Credentials, hours: List<HourPlays>) {
         val body = jsonBody(PlaysRequest(hours))

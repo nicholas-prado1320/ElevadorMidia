@@ -66,3 +66,39 @@ data class HourPlays(val hour: String, val items: List<MediaPlays>)
 
 @Serializable
 data class MediaPlays(val id: Long, val plays: Int, val seconds: Int)
+
+@Serializable
+data class InfoResponse(
+    @Serializable(LocalDateTimeSerializer::class)
+    val serverTime: LocalDateTime,
+    val refreshSeconds: Int,
+    val contact: String? = null,
+    val weather: Weather? = null,
+    val quotes: List<Quote> = emptyList(),
+    val news: List<News> = emptyList()
+) {
+    /** Sem internet, as últimas informações valem por até 3 horas. */
+    fun isValidAt(now: LocalDateTime): Boolean = now.isBefore(serverTime.plusHours(3))
+}
+
+@Serializable
+data class Weather(
+    val city: String,
+    val temperature: Double,
+    /** Nulo se o servidor mandar uma condição que o app não conhece. */
+    val condition: WeatherCondition? = null
+)
+
+enum class WeatherCondition {
+    CLEAR,
+    CLOUDY,
+    RAIN,
+    STORM
+}
+
+/** Cotação de venda, em reais. */
+@Serializable
+data class Quote(val name: String, val value: Double)
+
+@Serializable
+data class News(val title: String, val source: String)

@@ -3,22 +3,28 @@ package com.elevadormidia.player.ui.player
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.elevadormidia.player.data.InfoRepository
 import com.elevadormidia.player.data.PlaylistRepository
 import com.elevadormidia.player.data.ServerClock
 import com.elevadormidia.player.data.api.ApiException
+import com.elevadormidia.player.data.api.InfoResponse
 import com.elevadormidia.player.data.settings.AppSettings
 import com.elevadormidia.player.data.settings.SettingsStore
 import com.elevadormidia.player.model.MediaItem
 import com.elevadormidia.player.model.Playlist
 import java.io.IOException
-import kotlin.time.Duration
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** O que está na tela. */
@@ -34,6 +40,7 @@ sealed interface Slide {
 
 class PlayerViewModel(
     private val repository: PlaylistRepository,
+    private val infoRepository: InfoRepository,
     private val settingsStore: SettingsStore,
     private val clock: ServerClock
 ) : ViewModel() {
@@ -48,12 +55,23 @@ class PlayerViewModel(
     /** Motivo da última consulta ter falhado, ou nulo se deu certo. */
     val syncError: StateFlow<String?> = _syncError.asStateFlow()
 
+    val info: StateFlow<InfoResponse?> = infoRepository.info
+
+    /** Hora certa, sem os segundos. */
+    val now: StateFlow<LocalDateTime> = flow {
+        while (true) {
+            emit(currentMinute())
+            delay(1.seconds)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), currentMinute())
+
     private val queue = PlaybackQueue()
     private var sequence = 0L
 
     init {
         viewModelScope.launch {
             repository.restore()
+            infoRepository.restore()
             settingsStore.settings.collectLatest(::keepInSync)
         }
         viewModelScope.launch {
@@ -79,25 +97,34 @@ class PlayerViewModel(
         }
     }
 
+    private fun currentMinute() = clock.now().truncatedTo(ChronoUnit.MINUTES)
+
     private suspend fun keepInSync(settings: AppSettings) {
         if (settings.linkedDeviceId == null) return
+        val credentials = settings.credentials
         var interval = 60.seconds
         while (true) {
-            var wait: Duration
-            try {
-                interval = repository.sync(settings.credentials).seconds.coerceAtLeast(10.seconds)
-                wait = interval
-                repository.reportPlays(settings.credentials)
-                _syncError.value = null
-            } catch (e: IOException) {
-                Log.w(TAG, "Falha ao sincronizar", e)
-                _syncError.value = e.message
-                wait = interval
-                if (e is ApiException && e.isDeviceNotLinked) settingsStore.unlink()
-                if (e is ApiException && e.isLoginRefused) wait = LOGIN_REFUSED_WAIT
+            val error = failureOf {
+                interval = repository.sync(credentials).seconds.coerceAtLeast(10.seconds)
+                repository.reportPlays(credentials)
             }
-            delay(wait)
+            _syncError.value = error?.message
+            when {
+                error is ApiException && error.isLoginRefused -> delay(LOGIN_REFUSED_WAIT)
+                error is ApiException && error.isDeviceNotLinked -> settingsStore.unlink()
+                // A barra é um complemento: a falha dela não é tratada como falha do player.
+                else -> failureOf { infoRepository.refreshIfDue(credentials) }
+            }
+            delay(interval)
         }
+    }
+
+    private suspend fun failureOf(action: suspend () -> Unit): IOException? = try {
+        action()
+        null
+    } catch (e: IOException) {
+        Log.w(TAG, "Falha ao sincronizar", e)
+        e
     }
 
     private companion object {

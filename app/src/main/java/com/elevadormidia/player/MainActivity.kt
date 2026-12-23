@@ -49,12 +49,22 @@ class MainActivity : ComponentActivity() {
     private fun App(container: AppContainer) {
         val playerViewModel = viewModel<PlayerViewModel>(factory = viewModelFactory {
             initializer {
-                PlayerViewModel(container.repository, container.settingsStore, container.clock)
+                PlayerViewModel(
+                    container.repository,
+                    container.infoRepository,
+                    container.settingsStore,
+                    container.clock
+                )
             }
         })
         val settingsViewModel = viewModel<SettingsViewModel>(factory = viewModelFactory {
             initializer {
-                SettingsViewModel(container.api, container.repository, container.settingsStore)
+                SettingsViewModel(
+                    container.api,
+                    container.repository,
+                    container.infoRepository,
+                    container.settingsStore
+                )
             }
         })
 
@@ -74,9 +84,13 @@ class MainActivity : ComponentActivity() {
         val linked = settings.linkedDeviceId != null
         if (linked && !editing) {
             val slide by playerViewModel.slide.collectAsStateWithLifecycle()
+            val info by playerViewModel.info.collectAsStateWithLifecycle()
+            val now by playerViewModel.now.collectAsStateWithLifecycle()
             PlayerScreen(
                 slide = slide,
                 syncError = syncError,
+                info = info,
+                now = now,
                 onFinished = playerViewModel::onFinished,
                 onOpenSettings = { editing = true }
             )
@@ -98,7 +112,8 @@ class MainActivity : ComponentActivity() {
                     settingsViewModel.chooseDevice(credentials, device, onLinked = close)
                 },
                 onCredentialsChanged = settingsViewModel::reset,
-                onBack = close.takeIf { linked }
+                onSignOut = settingsViewModel::signOut,
+                onBack = close
             )
         }
     }

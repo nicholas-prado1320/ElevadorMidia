@@ -1,9 +1,6 @@
 package com.elevadormidia.player.data
 
-import android.util.AtomicFile
 import android.util.Log
-import androidx.core.util.readText
-import androidx.core.util.writeText
 import com.elevadormidia.player.data.api.PlayerApi
 import com.elevadormidia.player.data.api.PlaylistResponse
 import com.elevadormidia.player.data.media.MediaCache
@@ -13,15 +10,12 @@ import com.elevadormidia.player.model.DefaultImage
 import com.elevadormidia.player.model.MediaItem
 import com.elevadormidia.player.model.Playlist
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 class PlaylistRepository(
     private val api: PlayerApi,
@@ -31,8 +25,7 @@ class PlaylistRepository(
     playlistFile: File
 ) {
 
-    // Uma queda de energia no meio da gravação não pode estragar a playlist salva.
-    private val playlistFile = AtomicFile(playlistFile)
+    private val playlistFile = JsonFile(playlistFile, Playlist.serializer())
 
     private val _playlist = MutableStateFlow<Playlist?>(null)
 
@@ -40,15 +33,7 @@ class PlaylistRepository(
     val playlist: StateFlow<Playlist?> = _playlist.asStateFlow()
 
     /** Recupera a última playlist salva, para o player abrir mesmo sem internet. */
-    suspend fun restore() = withContext(Dispatchers.IO) {
-        try {
-            _playlist.value = Json.decodeFromString<Playlist>(playlistFile.readText())
-        } catch (_: FileNotFoundException) {
-            // Primeira abertura: ainda não há playlist.
-        } catch (e: SerializationException) {
-            Log.w(TAG, "Playlist salva ilegível; aguardando a próxima consulta", e)
-        }
-    }
+    suspend fun restore() = withContext(Dispatchers.IO) { _playlist.value = playlistFile.read() }
 
     /**
      * Consulta o servidor e, se a playlist mudou, troca para a nova só depois de baixar todos os
@@ -109,7 +94,7 @@ class PlaylistRepository(
             defaultImage = fetchDefaultImage(remote.device.defaultImageUrl),
             items = items
         )
-        playlistFile.writeText(Json.encodeToString(new))
+        playlistFile.write(new)
         _playlist.value = new
         // A mídia na tela ainda pode ser da playlist anterior, então ela só sai na próxima troca.
         cache.retainOnly((filesOf(new) + filesOf(previous)).toSet())

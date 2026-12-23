@@ -6,10 +6,18 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import com.elevadormidia.player.data.api.InfoResponse
+import com.elevadormidia.player.data.api.News
+import com.elevadormidia.player.data.api.Weather
+import com.elevadormidia.player.data.api.WeatherCondition
 import com.elevadormidia.player.model.MediaItem
 import com.elevadormidia.player.model.MediaType
 import java.io.File
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +41,13 @@ class PlayerScreenTest {
 
     private val finished = mutableListOf<Pair<Long, Boolean>>()
     private var slide by mutableStateOf<Slide>(Slide.Loading)
+    private var now by mutableStateOf(LocalDateTime.parse("2026-12-22T22:41:00"))
+    private val info = InfoResponse(
+        serverTime = LocalDateTime.parse("2026-12-22T22:41:11"),
+        refreshSeconds = 600,
+        weather = Weather("Uberaba", 25.0, WeatherCondition.CLOUDY),
+        news = listOf(News("Título da notícia", "Agência Brasil"))
+    )
 
     private fun image(id: Long, valid: Boolean = true): MediaItem {
         val file = File(temp.root, "$id")
@@ -55,6 +70,8 @@ class PlayerScreenTest {
             PlayerScreen(
                 slide = slide,
                 syncError = null,
+                info = info,
+                now = now,
                 onFinished = { current, completed ->
                     finished += current.item.id to completed
                     slide = next()
@@ -93,5 +110,26 @@ class PlayerScreenTest {
         }
         compose.mainClock.advanceTimeBy(3_100)
         assertEquals(listOf(1L to false), finished)
+    }
+
+    @Test
+    fun `barra mostra hora, clima e noticia com os creditos`() {
+        play(image(1))
+        compose.onNodeWithText("22:41").assertIsDisplayed()
+        compose.onNodeWithText("25° Uberaba").assertIsDisplayed()
+        compose.onNodeWithText("Clima: MET Norway").assertIsDisplayed()
+        compose.onNodeWithText("Título da notícia  Agência Brasil").assertIsDisplayed()
+    }
+
+    @Test
+    fun `depois de 3 horas sem atualizar a barra fica so com a hora`() {
+        play(image(1))
+        now = LocalDateTime.parse("2026-12-23T01:42:00")
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(100)
+
+        compose.onNodeWithText("01:42").assertIsDisplayed()
+        compose.onNodeWithText("25° Uberaba").assertDoesNotExist()
+        compose.onNodeWithText("Título da notícia  Agência Brasil").assertDoesNotExist()
     }
 }

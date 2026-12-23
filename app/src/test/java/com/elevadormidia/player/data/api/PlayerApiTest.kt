@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -114,5 +115,20 @@ class PlayerApiTest {
         api.download(server.url("/midia/1.jpg").toString(), target)
 
         assertEquals("abcdef", target.readText())
+    }
+
+    @Test
+    fun `informacoes aceitam dados ausentes e condicao desconhecida`() = runTest {
+        enqueue("""{"accessToken":"t1","expiresIn":3600}""")
+        enqueue(
+            """{"serverTime":"2026-12-22T22:41:11","refreshSeconds":600,"contact":null,
+                "weather":{"city":"Uberaba","temperature":25,"condition":"SNOW"},
+                "quotes":[],"news":[]}"""
+        )
+
+        val info = api.info(credentials)
+
+        assertEquals(Weather("Uberaba", 25.0, condition = null), info.weather)
+        assertNull(info.contact)
     }
 }

@@ -2,6 +2,7 @@ package com.elevadormidia.player
 
 import android.app.Application
 import android.content.Context
+import com.elevadormidia.player.data.InfoRepository
 import com.elevadormidia.player.data.PlaylistRepository
 import com.elevadormidia.player.data.ServerClock
 import com.elevadormidia.player.data.api.PlayerApi
@@ -22,6 +23,7 @@ class AppContainer(context: Context) {
         clock = clock,
         playlistFile = File(context.filesDir, "playlist.json")
     )
+    val infoRepository = InfoRepository(api, File(context.filesDir, "info.json"))
 }
 
 class ElevadorMidiaApp : Application() {

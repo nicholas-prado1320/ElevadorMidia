@@ -1,0 +1,158 @@
+package com.elevadormidia.player.ui.player
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.MarqueeSpacing
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.elevadormidia.player.R
+import com.elevadormidia.player.data.api.InfoResponse
+import com.elevadormidia.player.data.api.Weather
+import com.elevadormidia.player.data.api.WeatherCondition
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+
+private val BarColor = Color(0xFF17212B)
+private val TickerColor = Color(0xFF0F161D)
+private val Gold = Color(0xFFF7C948)
+private val Muted = Color(0xFFB4C0CC)
+
+private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm")
+
+/**
+ * Marca, clima, letreiro e hora. Na tela horizontal tudo cabe em uma linha ([singleLine]); na
+ * vertical o letreiro ganha uma linha só dele.
+ */
+@Composable
+fun InfoBar(info: InfoResponse?, now: LocalDateTime, singleLine: Boolean) {
+    val current = info?.takeIf { it.isValidAt(now) }
+    val ticker = remember(current) { current?.let(::tickerItems).orEmpty() }
+
+    Column(Modifier.fillMaxWidth().background(BarColor)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.logo_midiacondo),
+                contentDescription = "MidiaCondo",
+                modifier = Modifier.height(20.dp)
+            )
+            if (singleLine) {
+                current?.weather?.let { WeatherInfo(it, now) }
+                Box(Modifier.weight(1f)) { TickerText(ticker) }
+            } else {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    current?.weather?.let { WeatherInfo(it, now) }
+                }
+            }
+            Text(
+                text = now.format(ClockFormat),
+                color = Color.White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+        if (!singleLine && ticker.isNotEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(32.dp).background(TickerColor),
+                contentAlignment = Alignment.CenterStart
+            ) { TickerText(ticker) }
+        }
+    }
+}
+
+@Composable
+private fun WeatherInfo(weather: Weather, now: LocalDateTime) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        weather.condition?.let {
+            Image(
+                painter = painterResource(it.icon(now)),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Column {
+            Text(
+                text = "${weather.temperature.roundToInt()}° ${weather.city}",
+                color = Color.White,
+                fontSize = 15.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            // Crédito exigido pela licença da fonte.
+            Text(
+                text = "Clima: MET Norway",
+                color = Muted,
+                fontSize = 9.sp,
+                lineHeight = 11.sp,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+private fun WeatherCondition.icon(now: LocalDateTime): Int = when (this) {
+    WeatherCondition.CLEAR ->
+        if (now.hour in 6..17) R.drawable.ic_weather_clear_day else R.drawable.ic_weather_clear_night
+    WeatherCondition.CLOUDY -> R.drawable.ic_weather_cloudy
+    WeatherCondition.RAIN -> R.drawable.ic_weather_rain
+    WeatherCondition.STORM -> R.drawable.ic_weather_storm
+}
+
+@Composable
+private fun TickerText(items: List<TickerItem>) {
+    Row(
+        modifier = Modifier.basicMarquee(
+            iterations = Int.MAX_VALUE,
+            repeatDelayMillis = 0,
+            spacing = MarqueeSpacing(32.dp),
+            velocity = 60.dp
+        ),
+        horizontalArrangement = Arrangement.spacedBy(32.dp)
+    ) {
+        items.forEach { item ->
+            Text(
+                text = buildAnnotatedString {
+                    append(item.text)
+                    if (item.source != null) {
+                        withStyle(SpanStyle(color = Gold, fontSize = 12.sp)) { append("  ${item.source}") }
+                    }
+                },
+                color = Color.White,
+                fontSize = 15.sp,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}

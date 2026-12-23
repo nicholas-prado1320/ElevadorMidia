@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,7 +37,7 @@ import com.elevadormidia.player.data.settings.AppSettings
 import com.elevadormidia.player.data.settings.Credentials
 import com.elevadormidia.player.model.ScreenType
 
-/** Servidor, login e escolha do dispositivo. [onBack] é nulo enquanto não há para onde voltar. */
+/** Servidor, login e escolha do dispositivo. */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -47,12 +48,25 @@ fun SettingsScreen(
     onSignIn: (Credentials) -> Unit,
     onChooseDevice: (Credentials, DeviceOption) -> Unit,
     onCredentialsChanged: () -> Unit,
-    onBack: (() -> Unit)?
+    onSignOut: () -> Unit,
+    onBack: () -> Unit
 ) {
-    var baseUrl by rememberSaveable { mutableStateOf(settings.credentials.baseUrl) }
-    var username by rememberSaveable { mutableStateOf(settings.credentials.username) }
-    var password by rememberSaveable { mutableStateOf(settings.credentials.password) }
+    val saved = settings.credentials
+    var baseUrl by rememberSaveable(saved) { mutableStateOf(saved.baseUrl) }
+    var username by rememberSaveable(saved) { mutableStateOf(saved.username) }
+    var password by rememberSaveable(saved) { mutableStateOf(saved.password) }
+    var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
     val credentials = Credentials(baseUrl.trim(), username.trim(), password)
+
+    if (confirmingSignOut) {
+        SignOutDialog(
+            onConfirm = {
+                confirmingSignOut = false
+                onSignOut()
+            },
+            onDismiss = { confirmingSignOut = false }
+        )
+    }
 
     Surface(Modifier.fillMaxSize()) {
         Box(
@@ -109,7 +123,15 @@ fun SettingsScreen(
                         onClick = { onSignIn(credentials) },
                         enabled = !state.busy && credentials.isComplete
                     ) { Text("Entrar") }
-                    if (onBack != null) TextButton(onClick = onBack) { Text("Voltar") }
+                }
+                if (settings.linkedDeviceId != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TextButton(onClick = onBack) { Text("Voltar") }
+                        TextButton(
+                            onClick = { confirmingSignOut = true },
+                            enabled = !state.busy
+                        ) { Text("Sair", color = MaterialTheme.colorScheme.error) }
+                    }
                 }
 
                 if (state.busy) Text("Aguarde…")
@@ -139,6 +161,17 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sair deste aparelho?") },
+        text = { Text("As propagandas param de aparecer até alguém entrar de novo.") },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Sair") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
 
 @Composable
