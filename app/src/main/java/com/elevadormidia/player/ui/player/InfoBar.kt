@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,25 +36,13 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
+private val Navy = Color(0xFF0B1522)
 private val Gold = Color(0xFFF7C948)
-private val DarkGold = Color(0xFF6B5720)
-private val SourceColor = Color(0xFF55606B)
+private val Muted = Color(0xFFB4C0CC)
+private val BarGradient = Brush.horizontalGradient(listOf(Navy, Color(0xFF1D3F63)))
 
-/**
- * Do preto ao amarelo da marca, com a virada no espaço entre o clima e a hora: até ali o texto é
- * branco e dali em diante é preto, para os dois continuarem legíveis.
- */
-private fun Modifier.brandGradient() = drawBehind {
-    drawRect(
-        Brush.horizontalGradient(
-            0f to Color.Black,
-            0.65f to DarkGold,
-            1f to Gold,
-            startX = size.width - 200.dp.toPx(),
-            endX = size.width - 47.dp.toPx()
-        )
-    )
-}
+/** Separa a barra da propaganda, seja ela clara ou escura. */
+private val LineGradient = Brush.horizontalGradient(listOf(Gold, Color(0xFFF59E0B)))
 
 private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -71,25 +58,26 @@ fun InfoBar(info: InfoResponse?, now: LocalDateTime, horizontal: Boolean) {
     }
 
     Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(2.dp).background(LineGradient))
         if (ticker.isNotEmpty()) {
             Box(
-                modifier = Modifier.fillMaxWidth().height(40.dp).background(Color.White),
+                modifier = Modifier.fillMaxWidth().height(33.dp).background(Navy),
                 contentAlignment = Alignment.CenterStart
             ) { TickerText(ticker) }
         }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (horizontal) 40.dp else 48.dp)
-                .brandGradient()
+                .height(30.dp)
+                .background(BarGradient)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Image(
                 painter = painterResource(R.drawable.logo_midiacondo),
                 contentDescription = "MidiaCondo",
-                modifier = Modifier.height(20.dp)
+                modifier = Modifier.height(14.dp)
             )
             if (horizontal) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -103,8 +91,8 @@ fun InfoBar(info: InfoResponse?, now: LocalDateTime, horizontal: Boolean) {
             }
             Text(
                 text = now.format(ClockFormat),
-                color = Color.Black,
-                fontSize = 26.sp,
+                color = Gold,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
@@ -117,7 +105,7 @@ private fun ContactInfo(contact: String) {
     Text(
         text = "Contato: $contact",
         color = Color.White,
-        fontSize = 17.sp,
+        fontSize = 15.sp,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
@@ -133,15 +121,15 @@ private fun WeatherInfo(weather: Weather, now: LocalDateTime) {
             Image(
                 painter = painterResource(it.icon(now)),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         Column {
             Text(
                 text = "${weather.temperature.roundToInt()}° ${weather.city}",
                 color = Color.White,
-                fontSize = 15.sp,
-                lineHeight = 18.sp,
+                fontSize = 13.sp,
+                lineHeight = 15.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -149,9 +137,9 @@ private fun WeatherInfo(weather: Weather, now: LocalDateTime) {
             // Crédito exigido pela licença da fonte.
             Text(
                 text = "Clima: MET Norway",
-                color = Color.White,
+                color = Muted,
                 fontSize = 9.sp,
-                lineHeight = 11.sp,
+                lineHeight = 10.sp,
                 maxLines = 1
             )
         }
@@ -185,10 +173,10 @@ private fun TickerText(items: List<TickerItem>) {
                 text = buildAnnotatedString {
                     append(item.text)
                     if (item.source != null) {
-                        withStyle(SpanStyle(color = SourceColor, fontSize = 15.sp)) { append("  ${item.source}") }
+                        withStyle(SpanStyle(color = Gold, fontSize = 15.sp)) { append("  ${item.source}") }
                     }
                 },
-                color = Color.Black,
+                color = Color.White,
                 fontSize = 20.sp,
                 maxLines = 1,
                 softWrap = false
