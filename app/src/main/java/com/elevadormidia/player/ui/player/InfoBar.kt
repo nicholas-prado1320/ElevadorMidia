@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -132,12 +133,15 @@ private fun WeatherCondition.icon(now: LocalDateTime): Int = when (this) {
 @Composable
 private fun TickerText(items: List<TickerItem>) {
     Row(
-        modifier = Modifier.basicMarquee(
-            iterations = Int.MAX_VALUE,
-            repeatDelayMillis = 0,
-            spacing = MarqueeSpacing(32.dp),
-            velocity = 60.dp
-        ),
+        modifier = Modifier
+            .basicMarquee(
+                iterations = Int.MAX_VALUE,
+                repeatDelayMillis = 0,
+                spacing = MarqueeSpacing(32.dp),
+                velocity = 60.dp
+            )
+            // Com camada própria, o texto só se move, em vez de ser redesenhado a cada quadro.
+            .graphicsLayer(),
         horizontalArrangement = Arrangement.spacedBy(32.dp)
     ) {
         items.forEach { item ->

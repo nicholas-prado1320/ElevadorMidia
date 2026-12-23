@@ -2,6 +2,7 @@ package com.elevadormidia.player
 
 import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -11,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -27,7 +27,16 @@ import com.elevadormidia.player.ui.settings.SettingsScreen
 import com.elevadormidia.player.ui.settings.SettingsViewModel
 import com.elevadormidia.player.ui.theme.ElevadorMidiaTheme
 
+/** OK do controle remoto. O volume serve para testar em um celular ou tablet, que não têm controle. */
+private val SETTINGS_KEYS = setOf(
+    KeyEvent.KEYCODE_DPAD_CENTER,
+    KeyEvent.KEYCODE_ENTER,
+    KeyEvent.KEYCODE_VOLUME_UP
+)
+
 class MainActivity : ComponentActivity() {
+
+    private var settingsOpen by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +52,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             ElevadorMidiaTheme { App(container) }
         }
+    }
+
+    /** As configurações só abrem segurando uma tecla: nada na tela pode levar o público até elas. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode in SETTINGS_KEYS && event.repeatCount > 0) {
+            if (event.isLongPress) settingsOpen = true
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     @Composable
@@ -71,7 +89,6 @@ class MainActivity : ComponentActivity() {
         val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
         val syncError by playerViewModel.syncError.collectAsStateWithLifecycle()
         val playlist by playerViewModel.playlist.collectAsStateWithLifecycle()
-        var editing by rememberSaveable { mutableStateOf(false) }
 
         LaunchedEffect(playlist?.screenType) {
             requestedOrientation = when (playlist?.screenType) {
@@ -82,7 +99,9 @@ class MainActivity : ComponentActivity() {
         }
 
         val linked = settings.linkedDeviceId != null
-        if (linked && !editing) {
+        if (linked && !settingsOpen) {
+            // O Voltar fecharia o app.
+            BackHandler {}
             val slide by playerViewModel.slide.collectAsStateWithLifecycle()
             val info by playerViewModel.info.collectAsStateWithLifecycle()
             val now by playerViewModel.now.collectAsStateWithLifecycle()
@@ -91,13 +110,12 @@ class MainActivity : ComponentActivity() {
                 syncError = syncError,
                 info = info,
                 now = now,
-                onFinished = playerViewModel::onFinished,
-                onOpenSettings = { editing = true }
+                onFinished = playerViewModel::onFinished
             )
         } else {
             val close = {
                 settingsViewModel.reset()
-                editing = false
+                settingsOpen = false
             }
             val state by settingsViewModel.state.collectAsStateWithLifecycle()
             BackHandler(enabled = linked, onBack = close)

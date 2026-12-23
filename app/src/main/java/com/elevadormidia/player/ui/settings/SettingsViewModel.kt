@@ -72,7 +72,9 @@ class SettingsViewModel(
         infoRepository.clear()
     }
 
+    /** Uma ação por vez. Os botões continuam ativos: desativados, perderiam o foco do controle remoto. */
     private fun run(action: suspend () -> Unit) {
+        if (_state.value.busy) return
         _state.update { it.copy(busy = true, message = null, isError = false) }
         viewModelScope.launch {
             try {

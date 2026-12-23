@@ -6,7 +6,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,13 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -36,24 +32,16 @@ private const val TRANSITION_MS = 600
 /** Largura de projeto da barra: o menor lado da tela sempre equivale a tantos dp. */
 private const val BAR_DESIGN_WIDTH_DP = 411f
 
-/** Exibe a playlist e, embaixo dela, a barra. Um toque longo na tela abre as configurações. */
+/** Exibe a playlist e, embaixo dela, a barra. Não reage a toques: a tela fica ao alcance do público. */
 @Composable
 fun PlayerScreen(
     slide: Slide,
     syncError: String?,
     info: InfoResponse?,
     now: LocalDateTime,
-    onFinished: (slide: Slide.Media, completed: Boolean) -> Unit,
-    onOpenSettings: () -> Unit
+    onFinished: (slide: Slide.Media, completed: Boolean) -> Unit
 ) {
-    val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { currentOnOpenSettings() }) }
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val horizontal = maxWidth > maxHeight
         // Monitores informam densidades muito diferentes; assim a barra tem a mesma proporção em todos.
         val barDensity = Density(

@@ -75,8 +75,7 @@ class PlayerScreenTest {
                 onFinished = { current, completed ->
                     finished += current.item.id to completed
                     slide = next()
-                },
-                onOpenSettings = {}
+                }
             )
         }
     }

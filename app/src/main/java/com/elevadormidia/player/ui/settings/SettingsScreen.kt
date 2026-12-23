@@ -1,5 +1,6 @@
 package com.elevadormidia.player.ui.settings
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -25,10 +27,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -117,19 +123,24 @@ fun SettingsScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = { onTestConnection(credentials.baseUrl) },
-                        enabled = !state.busy && credentials.baseUrl.isNotBlank()
+                        enabled = credentials.baseUrl.isNotBlank(),
+                        modifier = Modifier.focusOutline(ButtonDefaults.shape)
                     ) { Text("Testar conexão") }
                     Button(
                         onClick = { onSignIn(credentials) },
-                        enabled = !state.busy && credentials.isComplete
+                        enabled = credentials.isComplete,
+                        modifier = Modifier.focusOutline(ButtonDefaults.shape)
                     ) { Text("Entrar") }
                 }
                 if (settings.linkedDeviceId != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TextButton(onClick = onBack) { Text("Voltar") }
+                        TextButton(
+                            onClick = onBack,
+                            modifier = Modifier.focusOutline(ButtonDefaults.textShape)
+                        ) { Text("Voltar") }
                         TextButton(
                             onClick = { confirmingSignOut = true },
-                            enabled = !state.busy
+                            modifier = Modifier.focusOutline(ButtonDefaults.textShape)
                         ) { Text("Sair", color = MaterialTheme.colorScheme.error) }
                     }
                 }
@@ -147,16 +158,13 @@ fun SettingsScreen(
                     DeviceList(
                         devices = state.devices,
                         linkedDeviceId = settings.linkedDeviceId,
-                        enabled = !state.busy,
                         onChoose = { onChooseDevice(credentials, it) }
                     )
                 }
 
                 Column {
                     Text("UUID deste aparelho", style = MaterialTheme.typography.labelMedium)
-                    SelectionContainer {
-                        Text(deviceUuid, style = MaterialTheme.typography.bodySmall)
-                    }
+                    Text(deviceUuid, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -169,16 +177,27 @@ private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Sair deste aparelho?") },
         text = { Text("As propagandas param de aparecer até alguém entrar de novo.") },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Sair") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        confirmButton = {
+            TextButton(onConfirm, Modifier.focusOutline(ButtonDefaults.textShape)) { Text("Sair") }
+        },
+        dismissButton = {
+            TextButton(onDismiss, Modifier.focusOutline(ButtonDefaults.textShape)) { Text("Cancelar") }
+        }
     )
+}
+
+/** Contorna o item escolhido pelo controle remoto. O destaque padrão não se vê de longe. */
+@Composable
+private fun Modifier.focusOutline(shape: Shape): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val color = if (focused) MaterialTheme.colorScheme.onSurface else Color.Transparent
+    return onFocusChanged { focused = it.isFocused }.border(3.dp, color, shape)
 }
 
 @Composable
 private fun DeviceList(
     devices: List<DeviceOption>,
     linkedDeviceId: Long?,
-    enabled: Boolean,
     onChoose: (DeviceOption) -> Unit
 ) {
     Text("Escolha o dispositivo", style = MaterialTheme.typography.titleMedium)
@@ -188,8 +207,7 @@ private fun DeviceList(
     devices.forEach { device ->
         OutlinedCard(
             onClick = { onChoose(device) },
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().focusOutline(CardDefaults.outlinedShape)
         ) {
             Column(Modifier.padding(16.dp)) {
                 Text(device.name, style = MaterialTheme.typography.titleSmall)
