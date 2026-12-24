@@ -93,6 +93,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
+                AutoStart()
 
                 OutlinedTextField(
                     value = baseUrl,
@@ -188,7 +189,7 @@ private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 
 /** Contorna o item escolhido pelo controle remoto. O destaque padrão não se vê de longe. */
 @Composable
-private fun Modifier.focusOutline(shape: Shape): Modifier {
+internal fun Modifier.focusOutline(shape: Shape): Modifier {
     var focused by remember { mutableStateOf(false) }
     val color = if (focused) MaterialTheme.colorScheme.onSurface else Color.Transparent
     return onFocusChanged { focused = it.isFocused }.border(3.dp, color, shape)
